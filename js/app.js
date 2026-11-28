@@ -768,12 +768,28 @@
   }
 
   /* ================= CHUỖI LÃNH THỔ: các mốc nối nhau, cuộn tới mốc nào bản đồ đổi theo mốc đó ================= */
+  function noteOf(e) { return e && (e.note || (NV.summary || {})[e.id]) || ""; }
+  /* thẻ mốc lãnh thổ: tóm tắt + nút mở rộng xem chi tiết (diễn biến, mốc trên dòng thời gian, trang phục) */
+  function terrCardHTML(o, open) {
+    var c = chapter(o.ch), e = c && c.entries.find(function (x) { return x.id === o.e; }), m = mapById(o.map);
+    var gs = e ? garmentsOf(o.ch, o.e).filter(function (g) { return g.views.truoc && g.views.truoc.src; }) : [];
+    return '<span class="terr-yr">' + esc(o.yr) + "</span><h3>" + esc(o.t) + "</h3><p>" + esc(o.x) + "</p>" +
+      '<details class="terr-more"' + (open ? " open" : "") + "><summary>Xem chi tiết mốc này</summary>" +
+        (m ? storyHTML(m) : "") +
+        (e ? '<div class="terr-entry"><h4>' + esc(e.name) + " <small>" + esc(NV.entryTypes[e.type] || "") + " · " + esc(fmtDate(e.date)) + "</small></h4>" +
+          (noteOf(e) ? "<p>" + esc(noteOf(e)) + "</p>" : "") + "</div>" : "") +
+        (gs.length ? '<div class="terr-gs">' + gs.slice(0, 8).map(function (g) {
+          return '<a href="' + href("bo/" + g.id) + '" style="--tint:' + g.tint + '"><img src="' + esc(img(g.views.truoc.src)) + '" alt="" loading="lazy"><span>' + esc(g.title) + "</span></a>";
+        }).join("") + "</div>" : "") +
+        (c ? '<a class="terr-go" href="' + href("dong-thoi-gian/" + o.ch + "/" + o.e) + '" data-terr-ch="' + o.ch + '" data-terr-e="' + o.e + '">Mở mốc này trên dòng thời gian, chương ' + c.roman + " →</a>" : "") +
+      "</details>";
+  }
   function terrHTML() {
     var T = NV.territory || []; if (!T.length || !(NV.maps || []).length) return "";
     var m0 = mapById(T[0].map);
     return '<section class="terr" id="lanh-tho" aria-labelledby="terr-h">' +
       '<header class="terr-head"><h2 id="terr-h">Lãnh thổ qua các thời kỳ</h2>' +
-      '<p>' + T.length + ' mốc, từ thời Bách Việt đến năm 1976. Cuộn qua từng mốc, bản đồ đổi theo; bấm vào vùng màu để xem tên nước.</p></header>' +
+      '<p>' + T.length + ' mốc, từ thời Bách Việt đến năm 1976. Bấm vào một mốc để xem bản đồ thời đó; bấm vào vùng màu để xem tên nước.</p></header>' +
       '<div class="terr-grid"><div class="terr-map">' + mapBoxHTML([m0], "") +
       '<div class="terr-ctl" role="group" aria-label="Chuyển mốc bản đồ"><button type="button" class="terr-prev" aria-label="Mốc trước">← Trước</button>' +
       '<div class="terr-mid"><span class="terr-now" aria-live="polite"></span><input type="range" class="terr-rng" min="0" max="' + (T.length - 1) + '" value="0" aria-label="Chọn mốc"></div>' +
@@ -795,7 +811,8 @@
       i = Math.max(0, Math.min(T.length - 1, i));
       if (i === cur) return; cur = i;
       steps.forEach(function (s, j) { s.classList.toggle("on", j === i); });
-      card.innerHTML = steps[i].innerHTML;
+      var wasOpen = !!card.querySelector(".terr-more[open]");
+      card.innerHTML = terrCardHTML(T[i], wasOpen);
       rng.value = i; now.innerHTML = "<b>" + esc(T[i].yr) + "</b> " + esc(T[i].t) + " <small>" + (i + 1) + "/" + T.length + "</small>";
       sec.querySelector(".terr-prev").disabled = i === 0; sec.querySelector(".terr-next").disabled = i === T.length - 1;
       var o = T[i], m = mapById(o.map); if (m) ctl.load(m, o.hl);
@@ -828,14 +845,12 @@
         if (t) t.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "center" });
       })();
     });
-    /* mốc nằm ở giữa màn hình là mốc đang xem */
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (es) {
-        if (timer || Date.now() < lock) return;
-        es.forEach(function (en) { if (en.isIntersecting) go(+en.target.dataset.i); });
-      }, { rootMargin: "-45% 0px -50% 0px" });
-      steps.forEach(function (s) { io.observe(s); });
-    }
+    /* bản đồ chỉ đổi khi bấm chọn mốc (không đổi theo cuộn trang) */
+    card.addEventListener("toggle", function (e) {
+      var col = sec.querySelector(".terr-map");
+      if (e.target.open && col.scrollHeight > col.clientHeight) col.scrollTo({ top: card.offsetTop - 8, behavior: reduce.matches ? "auto" : "smooth" });
+      else if (!e.target.open) col.scrollTo({ top: 0, behavior: reduce.matches ? "auto" : "smooth" });
+    }, true);
     /* chỉ tải bản đồ khi khối chuỗi lãnh thổ gần tới màn hình */
     if ("IntersectionObserver" in window) {
       var io2 = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io2.disconnect(); if (cur < 0) go(0); } }, { rootMargin: "300px 0px" });
@@ -1066,7 +1081,7 @@
         det.innerHTML =
           '<div class="ig-d-head"><div><h3>' + esc(e.name) + '</h3><p class="ig-d-meta">' + esc(NV.entryTypes[e.type] || "") + " · " + esc(fmtDate(e.date)) + (e.region && region(e.region) ? " · " + esc(region(e.region).name) : "") + "</p></div>" +
           '<button type="button" class="x" data-close>Đóng</button></div>' +
-          (e.note ? "<p>" + esc(e.note) + "</p>" : "") +
+          (noteOf(e) ? '<p class="ig-d-sum">' + esc(noteOf(e)) + "</p>" : "") +
           flagsHTML(flagsOf(chId, entryId), true) +
           (function () {
             var mf = mapFigHTML(chId, entryId), gt = c.scale ? igGantt(c, entryId) : "";

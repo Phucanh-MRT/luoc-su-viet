@@ -551,3 +551,25 @@ html.lf-lock { overflow: hidden; }
 .ig-flag > .ig-gbtn { grid-column: 2; justify-self: start; }
 .ig-gbtn:hover { background: var(--son); border-color: var(--son); }
 .ig-d-media.two .lf-story { grid-template-columns: 1fr; gap: 6px; } .ig-d-media.two .lf-story li + li::before { display: none; }
+
+/* thẻ lãnh thổ: mở rộng xem chi tiết mốc */
+.terr-more { margin-top: 10px; }
+.terr-more > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font: 600 0.875rem/1 var(--sans); color: #A43B30; padding: 8px 14px; border: 1px solid #A43B30; border-radius: 999px; }
+.terr-more > summary::-webkit-details-marker { display: none; }
+.terr-more > summary::after { content: "▾"; transition: transform 200ms; }
+.terr-more[open] > summary::after { transform: rotate(180deg); }
+.terr-more > summary:hover { background: #A43B30; color: #fff; }
+.terr-card .terr-more .lf-story { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 12px; }
+.terr-card .terr-more .lf-story li + li::before { display: none; }
+.terr-entry { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(36,34,31,.12); }
+.terr-entry h4 { margin: 0 0 4px; font: 600 1rem/1.3 var(--serif); }
+.terr-entry h4 small { font: 400 0.8rem var(--sans); color: rgba(36,34,31,.6); }
+.terr-card .terr-entry p { font-size: 0.9rem; }
+.terr-gs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 12px; }
+.terr-gs a { display: grid; gap: 4px; text-decoration: none; color: var(--ink); font-size: 0.74rem; line-height: 1.25; }
+.terr-gs img { width: 100%; aspect-ratio: 5 / 8; object-fit: contain; background: #fff; border-top: 3px solid var(--tint); }
+.terr-gs a:hover span { color: #A43B30; }
+.terr-card .terr-more .terr-go { display: inline-block; margin-top: 12px; }
+.ig-d-sum { font-size: 1rem; line-height: 1.65; max-width: 75ch; }
+@media (prefers-reduced-motion: reduce) { .terr-more > summary::after { transition: none; } }
+@media (min-width: 900px) { .terr-map { max-height: calc(100vh - 84px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } }
